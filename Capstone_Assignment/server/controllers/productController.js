@@ -1,3 +1,4 @@
+const path = require('path');
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
@@ -268,7 +269,30 @@ const uploadProductImages = async (req, res, next) => {
       return next(new AppError('Please select at least one image file to upload.', 400));
     }
 
-    const urls = req.files.map((file) => `/uploads/custom/${file.filename}`);
+    let urls;
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const { put } = await import('@vercel/blob');
+      urls = await Promise.all(
+        req.files.map(async (file) => {
+          const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+          const safeName =
+            path
+              .basename(file.originalname || 'image', ext)
+              .replace(/[^a-zA-Z0-9_-]/g, '_')
+              .slice(0, 40) || 'image';
+          const blob = await put(`products/${Date.now()}-${safeName}${ext}`, file.buffer, {
+            access: 'public',
+            contentType: file.mimetype,
+            addRandomSuffix: true,
+          });
+          return blob.url;
+        })
+      );
+    } else if (process.env.VERCEL) {
+      return next(new AppError('Cloud image storage is not configured on this deployment.', 503));
+    } else {
+      urls = req.files.map((file) => `/uploads/custom/${file.filename}`);
+    }
 
     res.status(201).json({
       success: true,

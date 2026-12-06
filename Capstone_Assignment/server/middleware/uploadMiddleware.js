@@ -4,21 +4,27 @@ const multer = require('multer');
 const AppError = require('../utils/AppError');
 
 const customUploadDir = path.join(__dirname, '..', 'uploads', 'custom');
-fs.mkdirSync(customUploadDir, { recursive: true });
+const useMemoryStorage = Boolean(process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN);
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, customUploadDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_')
-      .slice(0, 40);
-    cb(null, `${safeName}_${Date.now()}_${Math.round(Math.random() * 1e6)}${ext}`);
-  },
-});
+if (!useMemoryStorage) {
+  fs.mkdirSync(customUploadDir, { recursive: true });
+}
+
+const storage = useMemoryStorage
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: (req, file, cb) => {
+        cb(null, customUploadDir);
+      },
+      filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname).toLowerCase();
+        const safeName = path
+          .basename(file.originalname, ext)
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 40);
+        cb(null, `${safeName}_${Date.now()}_${Math.round(Math.random() * 1e6)}${ext}`);
+      },
+    });
 
 const fileFilter = (req, file, cb) => {
   const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
