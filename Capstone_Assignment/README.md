@@ -2,6 +2,8 @@
 
 AuraCart is a full-stack e-commerce web application built with **MongoDB + Mongoose**, **Express.js** REST APIs with **JWT + bcrypt** authentication and role-based access (`customer` and `admin`), and a **React (Vite) + Tailwind CSS** frontend.
 
+**Live Deployment:** [https://auracart-capstone.vercel.app](https://auracart-capstone.vercel.app)
+
 ---
 
 ## Features
